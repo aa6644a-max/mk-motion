@@ -1,0 +1,6 @@
+node_modules/
+out/
+public/fonts/*.otf
+public/*.mp4
+public/*.wav
+public/*.mp3

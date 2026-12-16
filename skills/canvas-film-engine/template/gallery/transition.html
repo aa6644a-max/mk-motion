@@ -1,0 +1,79 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;max-width:100vw}</style></head><body><canvas id="cv" width="1920" height="1080"></canvas>
+<script src="../engine.js"></script><script src="../fx/transition.js"></script><script src="harness.js"></script>
+<script>
+// 전환·카메라 갤러리. 칸마다 앞 장면 0.5초 → 전환 1.3초 → 다음 장면 0.6초.
+// 렌더: node ../scripts/render.mjs gallery/transition.html out/g_tr 30 2 5   /   미리보기: transition.html?preview
+const HOLD = .5, LEN = 1.3, DUR = 2.4;
+// tcell('전환이름 [설명]', 옵션, 다음 장면을 바꿔 그릴 함수)
+function tcell(label, o = {}, nextFn) {
+  const name = label.split(' ')[0];
+  cell(label, DUR, (c, f, w, h) => {
+    const p = clamp((f / FPS - HOLD) / LEN), opt = typeof o === 'function' ? o(w, h, f, p) : o;
+    TR.run(name, c, p, g => sceneA(g, f, w, h), nextFn ? g => nextFn(g, f, w, h) : g => sceneB(g, f, w, h), { w, h, ...opt });
+  });
+}
+/* 기본 */
+tcell('fade'); tcell('dip'); tcell('flashCut'); tcell('push'); tcell('push 위로+기울기', { dir: 'up', tilt: .04 });
+tcell('slideOver'); tcell('elasticPush', { dir: 'right' }); tcell('squeeze');
+tcell('whip'); tcell('blurThrough');
+/* 닦아내기·가리개 */
+tcell('wipe'); tcell('wipe 비스듬히+번짐', { angle: 24, feather: 160 }); tcell('panelWipe'); tcell('blinds'); tcell('comb'); tcell('doors');
+tcell('shutter'); tcell('clock'); tcell('iris 사진 자리에서', (w, h) => ({ x: w * .31, y: h * .47, ring: 14 })); tcell('irisClose', (w, h) => ({ x: w * .31, y: h * .47, x2: w * .69, y2: h * .47 }));
+tcell('diamond'); tcell('shape 별'); tcell('shape 하트', { shape: 'heart' }); tcell('gridDissolve');
+tcell('randomSquares'); tcell('squaresWipe'); tcell('spiral'); tcell('snake'); tcell('polka', { fx: 0, fy: 0 }); tcell('bands', { alt: true }); tcell('filmStrip');
+/* 물체처럼 */
+tcell('hinge'); tcell('hinge 떨어짐', { corner: 'tr', fall: true }); tcell('cardToss'); tcell('pageFlip'); tcell('flip'); tcell('tileFlip'); tcell('stripTurn'); tcell('doorway');
+tcell('melt'); tcell('shatter'); tcell('pixelize');
+/* 원테이크 이음 */
+tcell('zoomThrough 사진 속으로', (w, h) => ({ x: w * .31, y: h * .47 }));
+tcell('pushThrough', (w, h) => ({ x: w * .31, y: h * .47, x2: w * .69, y2: h * .47 }));
+tcell('coverByObject 공이 덮음', (w, h, f) => ({ x: w * .68, y: h * .62, r0: 14 }));
+tcell('flare', (w, h) => ({ x: w * .68, y: h * .3 }));
+const PILL = (w, h) => [w * .07, h * .525, w * .19, h * .03, h * .015];
+tcell('flood 색이 요소로', (w, h) => ({ rect: PILL(w, h), col: ACC3 }), (g, f, w, h) => { sceneB(g, f, w, h); const r = PILL(w, h); g.fillStyle = rgba(ACC3); rrect(g, r[0], r[1], r[2], r[3], r[4]); g.fill(); });
+tcell('ripple', (w, h) => ({ x: w * .68, y: h * .55 }));
+tcell('cameraFollow 공 따라 위로', (w, h) => ({
+  obj: (g, p, e) => { const y = h * (.62 - .12 * Math.sin(Math.PI * p)); softDisc(g, w * .5, y, 60, ACC3, .5); g.fillStyle = rgba(ACC3); g.beginPath(); g.arc(w * .5, y, 20, 0, TAU); g.fill(); },
+}));
+tcell('cameraFollow 옆으로', { dir: 'right', dist: 960 * 1.3, band: [[246, 201, 168], [32, 50, 78]] });
+tcell('carryFrame'); tcell('rotate90'); tcell('morphRect 카드가 장면으로', (w, h) => ({ from: [w * .6, h * .5, w * .18, h * .06, h * .03], col: ACC }));
+tcell('lightLeak'); tcell('glitch');
+
+/* 카메라 */
+const wall = (c, w, h) => {                                        // 카메라 시연용 넓은 세계(사진 12장이 놓인 벽)
+  c.fillStyle = rgba(CREAM); c.fillRect(-w, -h, w * 4, h * 3);
+  for (let i = 0; i < 12; i++) { const x = (i % 4) * 520 + 40, y = Math.floor(i / 4) * 360 + 30; c.fillStyle = '#fff'; c.fillRect(x - 8, y - 8, 456, 316); cover(c, photo(i), x, y, 440, 300); }
+};
+cell('CAM.path 키를 지나는 카메라', 4, (c, f, w, h) => {
+  const cam = CAM.path([[0, .45, 1040, 540], [1.2, 1.6, 260, 180], [2.4, 1.2, 1300, 540], [3.6, 2.1, 780, 900]])(f / FPS);
+  c.save(); CAM.apply(c, cam, w, h); wall(c, w, h); c.restore();
+});
+cell('CAM.shake 쿵', 2.4, (c, f, w, h) => {
+  const t = f / FPS - .8, [dx, dy] = CAM.shake(t), y = t < 0 ? lerp(-80, 330, E.i2(seg(f, 0, .8 * FPS))) : 330;
+  c.translate(dx, dy); c.fillStyle = rgba(CREAM); c.fillRect(-40, -40, w + 80, h + 80); c.fillStyle = rgba(INK); c.fillRect(-40, 410, w + 80, 200);
+  c.fillStyle = rgba(ACC); rrect(c, 400, y - 80, 160, 160, 24); c.fill();
+  c.setTransform(c.getTransform()); c.fillStyle = rgba([255, 255, 255], CAM.flash(t, { amt: .6 })); c.fillRect(-40, -40, w + 80, h + 80);
+});
+cell('CAM.handheld 손떨림', 2.4, (c, f, w, h) => { const q = CAM.handheld(f, { amp: 7 }); c.translate(w / 2 + q.x, h / 2 + q.y); c.rotate(q.rot); c.scale(1.06, 1.06); c.translate(-w / 2, -h / 2); sceneA(c, f, w, h); });
+cell('CAM.breathe 숨쉬기', 2.4, (c, f, w, h) => { CAM.zoomAt(c, CAM.breathe(f, { amt: .06, period: 2.4 * FPS }), w / 2, h / 2); sceneB(c, f, w, h); });
+cell('CAM.pushIn 밀고 들어가기', 2.4, (c, f, w, h) => { CAM.zoomAt(c, CAM.pushIn(seg(f, 6, 66), 1, 1.35), w * .31, h * .47); sceneA(c, f, w, h); });
+cell('CAM.parallax 시차', 2.4, (c, f, w, h) => {
+  const cx = E.io(seg(f, 6, 66)) * 500, hill = (y, col, k) => g => { g.fillStyle = col; g.beginPath(); g.moveTo(-200, h); for (let x = -200; x <= w + 1200; x += 40) g.lineTo(x, y - Math.sin(x / (90 + k * 60) + k) * 40); g.lineTo(w + 1200, h); g.fill(); };
+  const g0 = c.createLinearGradient(0, 0, 0, h); g0.addColorStop(0, '#bfe3f2'); g0.addColorStop(1, '#fdf1dc'); c.fillStyle = g0; c.fillRect(0, 0, w, h);
+  CAM.parallax(c, cx, 0, [{ d: .1, draw: g => softDisc(g, 700, 130, 120, [255, 240, 200], 1) }, { d: .25, draw: hill(300, '#9cc7b0', 3) }, { d: .6, draw: hill(380, '#5fa58a', 2) },
+    { d: 1, draw: g => { hill(460, '#3d7f6a', 1)(g); for (let i = 0; i < 6; i++) cover(g, photo(i), 200 + i * 300, 250, 200, 140); } }, { d: 1.5, draw: hill(520, '#2b5a50', 0) }]);
+});
+cell('CAM.follow 공 따라가기', 3, (c, f, w, h) => {
+  const ball = t => [200 + t * 520, 300 + Math.sin(t * 4) * 120], t = f / FPS, [fx, fy] = CAM.follow(ball, t, { lag: .25 });
+  c.save(); CAM.apply(c, { z: 1, x: fx, y: 300 + (fy - 300) * .5 }, w, h); c.fillStyle = rgba(CREAM); c.fillRect(-600, -400, 3600, 1500);
+  for (let i = 0; i < 40; i++) { c.fillStyle = rgba(i % 2 ? ACC2 : ACC4, .5); c.fillRect(i * 90 - 300, 520 - rnd(i, 3) * 200, 50, 600); }
+  const [bx, by] = ball(t); c.fillStyle = rgba(ACC); c.beginPath(); c.arc(bx, by, 30, 0, TAU); c.fill(); c.restore();
+});
+cell('CAM.speedRamp 순간 느리게', 3, (c, f, w, h) => {
+  const t = CAM.speedRamp(f / FPS, { at: 1.5, width: .35, floor: .15 }), x = 80 + t * 330, y = 300 - Math.abs(Math.sin(t * 3.3)) * 180;
+  c.fillStyle = rgba(CREAM); c.fillRect(0, 0, w, h); c.fillStyle = rgba(INK, .15); c.fillRect(0, 330, w, 8);
+  for (let k = 1; k < 6; k++) { const tt = CAM.speedRamp(f / FPS - k * .05, { at: 1.5, width: .35, floor: .15 }); c.fillStyle = rgba(ACC2, .12); c.beginPath(); c.arc(80 + tt * 330, 300 - Math.abs(Math.sin(tt * 3.3)) * 180, 30, 0, TAU); c.fill(); }
+  c.fillStyle = rgba(ACC2); c.beginPath(); c.arc(x, y, 30, 0, TAU); c.fill();
+});
+startGallery();
+</script></body></html>

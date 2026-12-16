@@ -1,0 +1,65 @@
+{
+ "w": 1080,
+ "h": 1920,
+ "fps": 30,
+ "sources": {
+  "talk": "work/media/talk.mp4"
+ },
+ "clips": [
+  {
+   "src": "talk",
+   "in": 0,
+   "out": 1.088,
+   "zoom": 1.0
+  },
+  {
+   "src": "talk",
+   "in": 1.326,
+   "out": 5.128,
+   "zoom": 1.12
+  },
+  {
+   "src": "talk",
+   "in": 6.664,
+   "out": 9.156,
+   "zoom": 1.0
+  },
+  {
+   "src": "talk",
+   "in": 9.757,
+   "out": 12.547,
+   "zoom": 1.12
+  },
+  {
+   "src": "talk",
+   "in": 14.064,
+   "out": 18.097,
+   "zoom": 1.0
+  },
+  {
+   "src": "talk",
+   "in": 19.677,
+   "out": 21.917,
+   "zoom": 1.12
+  },
+  {
+   "src": "talk",
+   "in": 22.256,
+   "out": 24.741,
+   "zoom": 1.0
+  },
+  {
+   "src": "talk",
+   "in": 26.286,
+   "out": 28.926,
+   "zoom": 1.12
+  },
+  {
+   "src": "talk",
+   "in": 29.536,
+   "out": 30.637,
+   "zoom": 1.0
+  }
+ ],
+ "loudness": -14
+}

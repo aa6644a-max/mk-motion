@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>모션 효과 사전 — 릴 (1080×1920, render.mjs 용)</title>
+<style>html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#000}#root{position:relative;width:1080px;height:1920px}</style>
+<script src="vendor/gsap.min.js"></script>
+<script>window.gsap || document.write('<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"><\/script>')</script>
+<script src="fx-gsap.js"></script>
+<script src="fx-demos.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  // 렌더: W=1080 H=1920 node ../../canvas-film-engine/scripts/render.mjs fx-reel.html <출력폴더> 30 3
+  // 한 갈래만: 주소 대신 window.FX_FILTER = 'text' | 'transition' | 'camera' | 'graphic' 를 이 줄 위에 넣는다
+  document.fonts.load('900 150px Pretendard', '가나다라마바사아자차카타파하ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!').finally(() => {
+    buildReel(document.getElementById('root'), window.FX_FILTER);
+    seek(0).then(() => { window.READY = true; });
+  });
+</script>
+</body>
+</html>

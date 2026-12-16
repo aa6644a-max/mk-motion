@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MotionKit 데모</title>
+<style>
+  :root{--mk-accent:#d8fb65;--bg:#12151c;--card:#1a1f29;--ink:#fff;--mute:#8a93a3}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Pretendard","Noto Sans KR",system-ui,sans-serif;padding:32px}
+  h1{font-size:22px;margin:0 0 4px} p.s{color:var(--mute);margin:0 0 20px}
+  .bar{display:flex;gap:10px;margin-bottom:22px}
+  button{background:#fff;color:#111;border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer}
+  button.g{background:#2a3140;color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+  .card{background:var(--card);border-radius:14px;padding:16px;min-height:170px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+  .lab{display:flex;justify-content:space-between;align-items:center;font:700 12px/1 ui-monospace,monospace;color:var(--mute)}
+  .lab b{color:var(--mk-accent)}
+  .w{font-size:46px;font-weight:900;letter-spacing:-.02em;line-height:1.15;min-height:60px;padding:12px 0}
+  .lab button{padding:4px 10px;font-size:12px}
+</style>
+</head>
+<body>
+<h1>MotionKit 효과 데모</h1>
+<p class="s">카드의 ▶ 로 개별 재생, 위 버튼으로 전체 재생. 사용법: <code>MotionKit.play(el,'stamp')</code> 또는 <code>data-fx="stamp"</code></p>
+<div class="bar"><button id="all">전체 재생</button><button class="g" id="rst">원래대로</button></div>
+<div class="grid" id="grid"></div>
+<script src="motion-kit.js"></script>
+<script>
+const SAMPLE = {
+  scan:['디지털 스캔','解析'], shock:['쇼크웨이브','開幕'], glitch:['글리칭 인팩트','覚醒'], punch:['펀치컷','突破'],
+  stamp:['스탬프 플래시','수료 완료'], spacing:['레터 스페이싱','静かな革命'], split:['스플릿 타이포','白と黒'], slice:['타이포 슬라이스','一閃'],
+  mask:['마스크 슬라이드','지금의 저는'], pop:['팝 바운스','ポン!'], spring:['스프링 타입','BOING!'], assemble:['파티클 어셈블','集結'],
+  flip:['3D 플립','反転世界'], decode:['매트릭스 리빌','受信 · 侵入'], neon:['네온','立体映像'], ribbon:['리본 리빌','華麗'],
+  flash:['플래시 리빌','2026'], swap:['문구 교체','해야만'], count:['카운트업','24537']
+};
+const OPT = { swap:{to:'하고 싶은 일'}, count:{to:24537,suffix:'회'} };
+const grid = document.getElementById('grid');
+MotionKit.effects.forEach((n, i) => {
+  const [label, word] = SAMPLE[n] || [n, n];
+  const c = document.createElement('div'); c.className = 'card';
+  c.innerHTML = `<div class="lab"><span><b>${String(i+1).padStart(2,'0')}</b> ${n} · ${label}</span><button>▶</button></div><div class="w"><span data-fx="${n}" ${OPT[n]?.to!=null?`data-fx-to="${OPT[n].to}"`:''} ${OPT[n]?.suffix?`data-fx-suffix="${OPT[n].suffix}"`:''}>${word}</span></div>`;
+  c.querySelector('button').onclick = () => MotionKit.auto(c);
+  grid.appendChild(c);
+});
+all.onclick = () => MotionKit.auto(document);
+rst.onclick = () => MotionKit.reset(document);
+if (/[?&]autoplay\b/.test(location.search)) addEventListener('load', () => MotionKit.auto(document));
+</script>
+</body>
+</html>

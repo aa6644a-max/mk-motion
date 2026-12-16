@@ -1,0 +1,6 @@
+numpy
+opencv-python
+librosa
+soundfile
+Pillow
+faster-whisper   # video-edit 자막(받아쓰기). 처음 쓸 때 모델을 내려받는다(medium 약 1.5GB)

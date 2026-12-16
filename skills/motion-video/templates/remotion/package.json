@@ -1,0 +1,17 @@
+{
+  "name": "motion-video-remotion",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts KineticCaptions out/video.mp4",
+    "still": "remotion still src/index.ts KineticCaptions out/still.png --frame=45"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.541",
+    "@remotion/fonts": "4.0.541",
+    "remotion": "4.0.541",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  }
+}

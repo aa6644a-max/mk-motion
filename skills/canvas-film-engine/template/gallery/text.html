@@ -1,0 +1,59 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;max-width:100vw}</style></head><body><canvas id="cv" width="1920" height="1080"></canvas>
+<script src="../engine.js"></script><script src="../fx/text.js"></script><script src="harness.js"></script>
+<script>
+// 글자 효과 갤러리. 칸 하나 = 효과 하나(960×540 좌표). 문구는 모두 예시다.
+const CX = GW / 2, CY = 300, F64 = FONT(64), F80 = FONT(80), F44 = FONT(44), DUR = 3.2;
+const SAY = '함께 걸어온 한 해', SAY2 = '모두의 봄이 온다';
+
+// 1) 등장 프리셋: a0=8에서 시작해 끝까지 머문다
+Object.keys(TX.IN).forEach(name => cell('line · ' + name, DUR, (c, f) => TX.line(c, f, SAY, CX, CY, { font: F64, col: INK, a0: 8, preset: name })));
+// 순서(from)와 낱말 단위
+cell('line · from center', DUR, (c, f) => TX.line(c, f, SAY, CX, CY, { font: F64, col: INK, a0: 8, preset: 'rise', from: 'center', gap: 3 }));
+cell('line · from edges', DUR, (c, f) => TX.line(c, f, SAY, CX, CY, { font: F64, col: INK, a0: 8, preset: 'rise', from: 'edges', gap: 3 }));
+cell('line · by word', DUR, (c, f) => TX.line(c, f, SAY, CX, CY, { font: F64, col: INK, a0: 8, preset: 'riseBlur', by: 'word', gap: 9 }));
+cell('line · wordGap + accent', DUR, (c, f) => TX.line(c, f, SAY, CX, CY, { font: F64, col: INK, a0: 8, wordGap: 9, gap: 1.6, colAt: TX.accent(SAY, '한 해', ACC) }));
+// 2) 퇴장 프리셋: 12프레임에 나타나 50프레임부터 나간다
+Object.keys(TX.OUT).forEach(name => cell('out · ' + name, DUR, (c, f) => TX.line(c, f, SAY, CX, CY, { font: F64, col: INK, a0: 4, preset: 'rise', out: 50, outPreset: name })));
+// 3) 머무는 움직임
+Object.keys(TX.LOOP).forEach(name => cell('loop · ' + name, DUR, (c, f) => TX.line(c, f, '둥실둥실 봄바람', CX, CY, { font: F80, col: ACC2, a0: 4, preset: 'rise', loop: name })));
+// 4) 줄 단위 등장
+cell('block', DUR, (c, f) => TX.block(c, f, ['작은 손길이 모여', '큰 물결이 됩니다'], CX, 270, { font: F64, col: INK, a0: 6, preset: 'rise', lineGap: 10, valign: 'middle' }));
+cell('maskRise (+out)', DUR, (c, f) => TX.maskRise(c, f, ['한 줄씩 올라오는', '깔끔한 제목'], CX, 250, { font: F64, col: INK, a0: 6, lineGap: 4, out: 72 }));
+cell('barSweep', DUR, (c, f) => TX.barSweep(c, f, '색 띠가 훑고 간다', CX, CY, { font: F64, col: INK, a0: 10, barCol: ACC }));
+cell('clipWipe', DUR, (c, f) => { TX.clipWipe(c, f, '왼쪽부터 열린다', CX, 230, { font: F64, col: INK, a0: 8 }); TX.clipWipe(c, f, '아래에서 열린다', CX, 380, { font: F64, col: ACC2, a0: 26, dir: 'up' }); });
+cell('trackingSettle', DUR, (c, f) => TX.trackingSettle(c, f, '2026 봄 이야기', CX, CY, { font: FONTM(56), col: INK, a0: 6, dur: 50, from: 34, to: 4 }));
+const G = makeGrid({ bpm: 120, offset: .4 });
+cell('wordsOnBeat (120BPM 반 박)', DUR, (c, f) => { const s = '낱말이 박자에 맞춰 하나씩'; TX.wordsOnBeat(c, f, s, CX, CY, [0, .5, 1, 1.5].map(k => G.N(k)), { font: F64, col: INK });
+  c.fillStyle = rgba(ACC3); for (let k = 0; k < 6; k++) { c.globalAlpha = f >= G.N(k / 2) ? 1 : .25; c.fillRect(300 + k * 64, 420, 40, 10); } c.globalAlpha = 1; });
+cell('strokeDraw', DUR, (c, f) => TX.strokeDraw(c, f, '03 여름', CX, 340, { font: FONT(150), col: ACC, a0: 6, gap: 5, dur: 30, lw: 4 }));
+// 5) 강조
+cell('hitWord', DUR, (c, f) => { TX.line(c, f, '올해 가장 큰 순간은', CX, 200, { font: F44, col: INK, a0: 4, preset: 'rise' }); TX.hitWord(c, f, '바로 지금', CX, 360, { font: FONT(120), col: ACC, a0: 40 }); });
+['pill', 'marker', 'underline', 'box', 'strike'].forEach(kind => cell('highlight · ' + kind, DUR, (c, f) => {
+  const s = '오늘의 핵심 낱말 하나', o = { font: F64, col: INK }, R = TX.rect(s, '핵심 낱말', CX, CY, o), back = kind === 'pill' || kind === 'marker';
+  if (back) TX.highlight(c, f, R, { kind, a0: 30, col: ACC3 });
+  TX.line(c, f, s, CX, CY, { ...o, a0: 4, preset: 'rise' });
+  if (!back) TX.highlight(c, f, R, { kind, a0: 30, col: ACC });
+}));
+cell('strike → replace', DUR, (c, f) => { const s = '혼자서는 어렵다', o = { font: F64 };
+  c.save(); c.globalAlpha = lerp(1, .45, win(f, 26, 10)); TX.gtext(c, s, CX, 230, { ...o, col: INK }); c.restore();
+  TX.highlight(c, f, TX.rect(s, null, CX, 230, o), { kind: 'strike', a0: 24, dur: 12, col: ACC });
+  TX.line(c, f, '함께라면 쉽다', CX, 360, { ...o, col: ACC2, a0: 44, preset: 'slam' }); });
+cell('accentAt (색만 바뀜)', DUR, (c, f) => { const s = '색이 바뀌는 낱말'; TX.gtext(c, s, CX, CY, { font: F64, col: INK, colAt: TX.accentAt(s, '바뀌는', INK, ACC, f, 36, 12) }); });
+cell('counter', DUR, (c, f) => { TX.counter(c, f, CX, 330, { font: FONT(130), col: ACC, a0: 8, dur: 40, to: 12480, suffix: '명' }); TX.line(c, f, '올해 함께한 사람', CX, 160, { font: F44, col: INK, a0: 4, preset: 'rise' }); });
+cell('odometer', DUR, (c, f) => TX.odometer(c, f, CX, 330, { font: FONT(140), col: INK, a0: 8, dur: 60, from: 1985, to: 2026 }));
+cell('rollSwap', 4, (c, f) => TX.rollSwap(c, f, CX, CY, { font: F64, col: INK, accCol: ACC, pre: '우리는 ', words: ['이웃', '든든한 친구', '가족'], post: ' 입니다', at: [34, 74] }));
+cell('typewriter (지우고 다시)', 4.4, (c, f) => TX.typewriter(c, f, '오늘도 평범한 하루', CX, CY, { font: F64, col: INK, a0: 6, cps: 14, del: 62, then: '오늘도 특별한 하루' }));
+cell('scramble', DUR, (c, f) => TX.scramble(c, f, '뒤섞였다가 제자리로', CX, CY, { font: F64, col: INK, a0: 6, dur: 50 }));
+cell('karaoke', DUR, (c, f) => TX.karaoke(c, f, '노래에 맞춰 색이 찬다', CX, CY, [12, 30, 48, 62], 84, { font: F64, col: ACC }));
+// 6) 배치 조각
+cell('captionStack', 4.4, (c, f) => TX.captionStack(c, f, [{ text: '첫 줄이 먼저 나오고', at: 6, accent: '첫 줄' }, { text: '다음 줄이 밀어 올린다', at: 46, accent: '다음 줄' }, { text: '그렇게 이야기가 쌓인다', at: 86, accent: '이야기' }], CX, 400, { font: FONT(56), col: INK, accCol: ACC }));
+cell('textBlock', 4, (c, f) => TX.textBlock(c, f, 110, 150, { a0: 6, kicker: '2026 · 봄', head: ['마을 정원을', '함께 가꾸다'], fact: '참여 가족 48팀 · 꽃모종 300포기', size: 76, fontOf: (px, w = 900) => (w >= 800 ? FONT(px) : FONTM(px)), col: INK, accCol: ACC, accent: '함께' }));
+cell('tagPill', DUR, (c, f) => { TX.tagPill(c, f, '4월 봄나들이', 300, 220, { font: FONTM(34), a0: 8, col: ACC }); TX.tagPill(c, f, '나눔 장터', 620, 320, { font: FONTM(34), a0: 22, col: ACC2, out: 78 }); TX.tagPill(c, f, '함께 걷기', 400, 420, { font: FONTM(34), a0: 36, col: ACC4 }); });
+cell('textOnCircle', DUR, (c, f) => { c.strokeStyle = rgba(ACC3, .5); c.lineWidth = 3; c.beginPath(); c.arc(CX, 290, 170, 0, TAU); c.stroke(); TX.textOnCircle(c, f, '둥글게 이어지는 우리의 한 해', CX, 290, 190, { font: FONTM(40), col: INK, a0: 6, spin: .006 }); });
+cell('marquee', DUR, (c, f) => { TX.marquee(c, f, '고맙습니다', CX, 220, 1100, { font: FONT(52), a0: 6, bandCol: ACC }); TX.marquee(c, f, '내년에도 함께', CX, 370, 1100, { font: FONT(52), a0: 16, bandCol: ACC2, tilt: .04, dir: 1 }); });
+cell('echo', DUR, (c, f) => TX.echo(c, f, '메아리', CX, 200, { font: FONT(120), col: ACC2, a0: 8 }));
+cell('photoFilledText', DUR, (c, f) => { const s = lerp(1.12, 1, E.o3(win(f, 0, 40))); c.translate(CX, 300); c.scale(s, s); c.globalAlpha = win(f, 0, 10); TX.photoFilledText(c, '봄날', 0, 70, { font: FONT(250), img: photo(3), zoom: 1.1 + f * .002 }); });
+cell('morphReflow', 4, (c, f) => { TX.morphReflow(c, f, '우리 마을의 봄', '봄이 온 우리 마을', CX, CY, { font: F64, col: INK, a0: 40, dur: 26 }); });
+cell('gtext + 직접 만든 fx', DUR, (c, f) => TX.gtext(c, '직접 쓰는 변형 함수', CX, CY, { font: F64, col: ACC4, fx: (i, n) => ({ dy: Math.sin(f / 6 + i * .8) * 18, rot: Math.sin(f / 9 + i) * .15, oy: -22, a: win(f, i * 2, 8) }) }));
+startGallery();
+</script></body></html>

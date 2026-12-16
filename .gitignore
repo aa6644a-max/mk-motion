@@ -1,0 +1,21 @@
+out/
+review/
+__pycache__/
+*.pyc
+*.wav
+*.mp3
+*.mp4
+*.mov
+f[0-9][0-9][0-9][0-9][0-9].jpg
+.DS_Store
+Thumbs.db
+skills/canvas-film-engine/template/fonts/files/
+skills/canvas-film-engine/template/fonts/fonts.css
+skills/video-edit/examples/*/media/
+skills/video-edit/examples/*/work/
+
+# 로컬 전용(개인 작업 연동 문서·내려받은 GSAP)
+skills/motion-video/references/text-motion/deck-integration.md
+skills/motion-video/assets/vendor/
+node_modules/
+.hyperframes/

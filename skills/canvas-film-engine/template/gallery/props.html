@@ -1,0 +1,163 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;max-width:100vw}</style></head><body><canvas id="cv" width="1920" height="1080"></canvas>
+<script src="../engine.js"></script><script src="../fx/props.js"></script><script src="harness.js"></script>
+<script>
+// 소품·입자·배경 갤러리. 칸 좌표는 960×540. 한 번 하고 끝나는 효과는 t = f % 길이 로 되풀이해 보여 준다.
+const G = makeGrid({ bpm: 120, offset: 0 });               // 박 하나 = 15프레임
+const DUR = 4, NIGHT = (c, w, h) => { c.fillStyle = '#231a3c'; c.fillRect(0, 0, w, h); };
+const SKYB = (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#8ec4ee'); g.addColorStop(1, '#e6f3fb'); c.fillStyle = g; c.fillRect(0, 0, w, h); };
+const txt = (c, s, x, y, px = 40, col = INK) => { c.fillStyle = rgba(col); c.font = FONT(px); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(s, x, y); };
+
+/* ── 공 ── */
+cell('PR.ball + beatBounce + groundShadow', DUR, (c, f) => {
+  const b = PR.beatBounce(G.K(f), 150), gy = 420;
+  PR.groundShadow(c, 300, gy, 44, -b.y); PR.ball(c, 300, gy - 44 + b.y, 44, { squash: b.squash });
+  const b2 = PR.beatBounce(G.K(f) / 2, 220); PR.groundShadow(c, 660, gy, 60, -b2.y); PR.ball(c, 660, gy - 60 + b2.y, 60, { squash: b2.squash, col: ACC2, glow: 1 });
+});
+cell('PR.glassBall (빈 것 / 그림 담은 것)', DUR, (c, f) => {
+  BGX.pastel(c, f, 960, 540, { balls: 0, shards: 6 });
+  PR.glassBall(c, 300 + Math.sin(f / 30) * 20, 270 + Math.cos(f / 22) * 14, 120, { tint: [255, 220, 230] });
+  PR.glassBall(c, 670 + Math.cos(f / 34) * 18, 270 + Math.sin(f / 26) * 16, 130, { img: photo(3), zoom: 1.1 + .05 * Math.sin(f / 40) });
+});
+cell('PR.waypoints + ripple + dust', DUR, (c, f) => {
+  const t = f % 120, keys = [[0, 110, 400, 26], [30, 330, 300, 26], [60, 560, 420, 26], [90, 820, 330, 34], [119, 820, 330, 34]];
+  keys.forEach(k => { c.fillStyle = 'rgba(58,40,46,.12)'; c.fillRect(k[1] - 60, k[2] + k[3], 120, 8); });
+  const s = PR.waypoints(keys, t);
+  if (s.i > 0) { PR.ripple(c, keys[s.i][1], keys[s.i][2] + keys[s.i][3], s.since / 26, { col: ACC }); PR.dust(c, keys[s.i][1], keys[s.i][2] + keys[s.i][3], s.since); }
+  PR.ball(c, s.x, s.y, s.r, { squash: s.squash });
+});
+cell('PR.pressRing + PR.hop', DUR, (c, f) => {
+  const t = f % 60, p = E.s(seg(t, 0, 24)), [x, y] = PR.hop([200, 360], [640, 300], p, 160);
+  c.fillStyle = rgba(ACC2); rrect(c, 540, 300, 200, 70, 35); c.fill(); txt(c, '누름', 640, 350, 34, [255, 255, 255]);
+  PR.pressRing(c, 640, 335, (t - 24) / 22, { r: 60, col: ACC2 }); PR.ball(c, x, y - 30 + (t > 24 ? Math.sin(seg(t, 24, 32) * Math.PI) * 10 : 0), 26, { squash: t >= 24 && t < 32 ? .8 : 1 });
+});
+cell('PR.toPeriod (공이 마침표가 됨)', DUR, (c, f) => {
+  const t = f % 120, str = '함께 걸어온 한 해', L = glyphs(str, FONT(84)), x0 = 480 - L.w / 2, per = PR.toPeriod(x0 + L.w, 300, 84);
+  c.fillStyle = rgba(INK); c.font = FONT(84); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(str, x0, 300);
+  const s = PR.waypoints([[0, 120, 90, 30], [50, per.x, per.y, per.r]], t, { hop: 40, h: 60 });
+  PR.ball(c, s.x, s.y, s.r, { squash: s.squash, col: ACC });
+});
+
+/* ── 터짐·입자 ── */
+cell('PR.burst (line / dot / rect)', DUR, (c, f) => {
+  const p = (f % 45) / 40;
+  PR.burst(c, 180, 270, p, { n: 10, col: ACC }); PR.burst(c, 480, 270, p, { kind: 'dot', n: 12, cols: [ACC, ACC3, ACC2], size: 12 }); PR.burst(c, 780, 270, p, { kind: 'rect', n: 8, cols: [ACC4, ACC3], jitter: .5, vary: .4, size: 16 });
+});
+cell('PR.swirl + PR.rays', DUR, (c, f) => { const p = (f % 50) / 46; PR.swirl(c, 260, 270, p, { n: 12, cols: [ACC, ACC3, ACC2] }); PR.rays(c, 700, 270, p, { cols: [ACC3, ACC] }); });
+cell('PR.confettiBurst', DUR, (c, f) => PR.confettiBurst(c, 480, 430, f % 120, { n: 110, v: 13 }));
+cell('PR.firework + shockRings', DUR, (c, f) => {
+  NIGHT(c, 960, 540); [[260, 200, 0, ACC3], [640, 160, 22, ACC], [460, 320, 44, [150, 210, 250]]].forEach(([x, y, d, col]) => PR.firework(c, x, y, ((f - d) % 70 + 70) % 70, { col }));
+  PR.shockRings(c, 480, 500, f % 60, { ry: .35, half: true, col: [255, 240, 210], r1: 420 });
+});
+cell('PR.sparkle / sparkles / sparks', DUR, (c, f) => {
+  NIGHT(c, 960, 540); PR.sparkles(c, f, { area: [60, 60, 560, 480], n: 9 }); PR.sparks(c, 760, 430, f, { h: 300, n: 30 }); PR.ball(c, 760, 440, 22, { glow: 1.5 });
+});
+cell('PR.snow (뒤·앞 두 겹)', DUR, (c, f) => {
+  SKYB(c, 960, 540); PR.snow(c, f, { pass: 'back' }); cover(c, photo(4), 300, 130, 360, 260, 1.05 + f * .0004); PR.snow(c, f, { pass: 'front' });
+});
+cell('PR.petals (꽃잎 / 낙엽)', DUR, (c, f) => {
+  PR.petals(c, f, { area: [0, 0, 480, 540], n: 18 }); PR.petals(c, f, { area: [480, 0, 960, 540], n: 14, kind: 'leaf', cols: [[220, 110, 40], [236, 170, 40], [190, 70, 40]], size: 16, seed: 5 });
+});
+cell('PR.confettiRain + motes + bubbles', DUR, (c, f) => {
+  PR.confettiRain(c, f, { area: [0, 0, 320, 540], n: 30 }); PR.motes(c, f, { area: [320, 0, 640, 540], cols: [ACC, ACC3, ACC2], size: 9 });
+  c.fillStyle = '#3d86c6'; c.fillRect(640, 0, 320, 540); PR.bubbles(c, f, { area: [640, 0, 960, 540], n: 16, size: 14 });
+});
+cell('PR.field (직접 그리는 입자) + PR.stars', DUR, (c, f) => {
+  NIGHT(c, 960, 540); PR.stars(c, f, { n: 70 });
+  PR.field(c, f, { area: [0, 0, 960, 540], n: 14, dir: .5, speed: 5, sway: 0, fade: 120, draw: (c, i, z) => { c.rotate(.5); c.fillStyle = 'rgba(255,240,200,.9)'; c.fillRect(-60 * z, -1.5, 60 * z, 3); } });
+});
+
+/* ── 그려지는 선·표시 ── */
+cell('PR.drawOn (펜 끝에 공) + circleDraw', DUR, (c, f) => {
+  const p = E.s2(seg(f % 110, 0, 80)), pts = [[80, 380], [200, 180], [330, 400], [450, 200], [560, 360]];
+  const tip = PR.drawOn(c, pts, p, { col: ACC, lw: 8 }); PR.ball(c, tip[0], tip[1], 14, {});
+  const t2 = PR.circleDraw(c, 760, 280, 110, p, { col: ACC2, lw: 6, fill: ACC2, fillP: seg(f % 110, 80, 96) * .25 }); PR.ball(c, t2[0], t2[1], 14, { col: ACC2 });
+});
+cell('PR.underline + PR.selectBox', DUR, (c, f) => {
+  const t = f % 100; txt(c, '고맙습니다', 300, 200, 80); PR.underline(c, 110, 225, 380, E.o5(win(t, 10, 28)), { col: ACC });
+  txt(c, '물결 밑줄', 300, 400, 64); PR.underline(c, 150, 424, 300, E.o3(win(t, 30, 30)), { col: ACC2, wavy: 5, lw: 6 });
+  cover(c, photo(5), 600, 160, 280, 200); PR.selectBox(c, 590, 150, 300, 220, t - 20, { col: ACC2 });
+});
+cell('PR.route (길·표식·깃발) + connector', DUR, (c, f) => {
+  const p = E.io2(seg(f % 120, 0, 96));
+  PR.route(c, [[60, 400], [200, 300], [340, 380], [500, 240], [660, 320], [880, 180]], p, { flags: [.2, .45, .7, 1] });
+  PR.connector(c, 120, 110, 520, 90, E.o3(seg(f % 120, 10, 50)), { sag: 50, col: ACC2 });
+});
+cell('PR.check + tally + progress + eqBars', DUR, (c, f) => {
+  const t = f % 110; [0, 1, 2].forEach(i => PR.check(c, 120 + i * 110, 120, 36, (t - 10 - i * 15) / 22));
+  PR.tally(c, 80, 250, t / 5, { per: 10, kind: 'person', cols: [ACC, ACC2], size: 13 }); PR.tally(c, 560, 110, t / 8, { per: 6, kind: 'heart', size: 16, gap: 56 });
+  PR.progress(c, 80, 420, 560, 26, E.io(seg(t, 0, 90)), { col: ACC4 }); PR.eqBars(c, 760, 460, f, { h: 70, w: 16, gap: 10, level: i => G.pulse(f - i * 3, 5) });
+});
+cell('PR.hangTags (진자) + PR.bunting', DUR, (c, f) => {
+  const t = f % 120; PR.bunting(c, t, { y0: 60, y1: 60, text: '축하합니다고마워요', font: FONT(18) });
+  PR.hangTags(c, t, { y: 220, n: 4, a0: 20, len: 60, draw: (c, i) => { c.fillStyle = '#fff'; rrect(c, -64, 0, 128, 96, 6); c.fill(); cover(c, photo(i), -58, 6, 116, 76); } });
+});
+cell('PR.stitch + PR.soundRings', DUR, (c, f) => {
+  const t = f % 120; cover(c, photo(6), 110, 150, 300, 220); PR.stitch(c, 90, 130, 340, 260, seg(t, 0, 80), { col: ACC });
+  PR.soundRings(c, 640, 270, f, { span: 1.3, r1: 260, col: ACC2, lw: 7 }); PR.icon(c, 'note', 610, 270, .8, f, {});
+});
+
+/* ── 자연 ── */
+cell('PR.bloom (줄기 → 꽃)', DUR, (c, f) => { const t = f % 120; [0, 1, 2, 3, 4].forEach(i => PR.bloom(c, 150 + i * 165, 500, t, i * 8, { h: 220 + (i % 2) * 60, bend: (i - 2) * 16, col: ACC4, r: 46, n: 7 + i % 3 })); });
+cell('PR.flowerToDandelion + dandelionSeed', DUR, (c, f) => {
+  SKYB(c, 960, 540); const t = f % 120, q = seg(t, 20, 80); PR.stem(c, 260, 540, 1, { h: 260, bend: 20, col: ACC4, f }); PR.flowerToDandelion(c, 280, 280, q, { r: 60 });
+  for (let i = 0; i < 6; i++) { const u = seg(t, 50 + i * 8, 120), e = E.io2(u); PR.dandelionSeed(c, 300 + e * (300 + i * 60), 270 - e * (60 + i * 30) + Math.sin(f / 12 + i) * 14, 1.2, .3 + Math.sin(f / 15 + i) * .18, { alpha: 1 }); }
+});
+cell('PR.tree + 낙엽', DUR, (c, f) => { BGX.shift(c, 0, 960, 540, [[[250, 226, 190], [255, 244, 222]]]); PR.tree(c, 480, 520, f % 120, 0, { h: 380 }); PR.petals(c, f, { kind: 'leaf', n: 12, cols: [[220, 110, 40], [236, 170, 40]], a0: 0 }); });
+cell('PR.waves + floatOn (물에 뜬 사진)', DUR, (c, f) => {
+  SKYB(c, 960, 540); PR.sun(c, 760, 130, 50, f, { pulse: G.pulse(f, 5) });
+  PR.waves(c, f, { y: 330, between: k => { if (k !== 1) return; for (let i = 0; i < 3; i++) { const x = ((f * 2.2 + i * 340) % 1160) - 100, fl = PR.floatOn(x, f, 0, { y: 330 }); c.save(); c.translate(x, fl.y - 30); c.rotate(fl.rot); PR.glassBall(c, 0, 0, 62, { img: photo(i + 8) }); c.restore(); } } });
+});
+cell('PR.sun(박 맥동) + moon + clouds', DUR, (c, f) => {
+  BGX.sky(c, f, 960, 540, .55); PR.clouds(c, f, { speed: 1.4 }); PR.sun(c, 260, 420 - E.o3(seg(f, 0, 60)) * 200, 64, f, { pulse: G.pulse(f, 5) }); PR.moon(c, 720, 420 - E.o3(seg(f, 20, 90)) * 250, 54);
+});
+cell('PR.ridges (능선이 차례로 솟음)', DUR, (c, f) => { SKYB(c, 960, 540); PR.clouds(c, f, { n: 4, speed: .8 }); PR.ridges(c, f % 120, 4, { h: 300 }); });
+cell('PR.steam + PR.candle', DUR, (c, f) => {
+  const t = f % 120; PR.icon(c, 'bowl', 240, 340, 2.2, f, {});
+  for (let i = 0; i < 6; i++) PR.candle(c, 520 + i * 66, 420, f, { h: 130, w: 24, grow: E.o3(win(t, i * 5, 20)), lit: win(t, 40 + i * 8, 8), col: i % 2 ? [150, 190, 240] : [250, 170, 190] });
+});
+
+/* ── 아이콘과 움직임 ── */
+cell('PR.icon (전체)', DUR, (c, f) => Object.keys(PR.ICONS).forEach((k, i) => PR.icon(c, k, 110 + (i % 5) * 185, 130 + Math.floor(i / 5) * 160 + Math.sin(f / 14 + i) * 6, .95, f, { rot: Math.sin(f / 20 + i) * .08 })));
+cell('PR.move.row / roll', DUR, (c, f) => {
+  const t = f % 120; PR.move.row(c, t, { icon: 'balloon', s: .8, at: [[140, 180], [320, 150], [500, 180], [680, 150], [860, 180]], cols: [ACC, ACC3, ACC2, ACC4], a0: 6, amp: 10 });
+  c.fillStyle = 'rgba(58,40,46,.15)'; c.fillRect(0, 470, 960, 6); PR.move.roll(c, t, { icon: 'apple', s: .9, x: [260, 700], y: 430, a0: 10 });
+});
+cell('PR.move.rain / rise / drop', DUR, (c, f) => {
+  PR.move.rain(c, f, { icon: 'flake', r: [20, 40, 300, 500], n: 10, s: .5 }); PR.move.rise(c, f, { icon: 'heart', r: [340, 40, 620, 500], n: 8, s: .55, cols: [ACC, [240, 96, 120]] });
+  PR.move.drop(c, f, { icon: 'coin', x: 800, y0: 80, y1: 420, s: .8 }); PR.icon(c, 'gift', 800, 470, 1, f, {});
+});
+cell('PR.move.drive / fly', DUR, (c, f) => {
+  SKYB(c, 960, 540); c.fillStyle = '#8fbf8a'; c.fillRect(0, 440, 960, 100); PR.move.drive(c, f, { icon: 'bus', x: [0, 960], y: 420, s: 1, speed: 5 });
+  PR.move.fly(c, f, { icon: 'butterfly', r: [100, 80, 500, 300], n: 3, s: .6, cols: [[246, 160, 70], [236, 112, 150], ACC2] }); PR.move.fly(c, f + 40, { icon: 'bird', r: [520, 60, 900, 240], n: 2, s: .7 });
+});
+
+/* ── 모양으로 모이기 ── */
+cell('PR.toShape (점 → 글자)', DUR, (c, f) => { const S = PR.textShape('감사', FONT(330), 420, 480, 290); PR.toShape(c, f % 120, S, { a0: 4, dur: 50, arc: 60 }); });
+cell('PR.toShape (사진 조각 → 하트)', DUR, (c, f) => {
+  const S = PR.heartShape(120, 480, 280, 170);
+  PR.toShape(c, f % 120, S, { a0: 4, dur: 56, from: () => [480, 560], arc: 180, seed: 3 }, (c, i, x, y, p, st) => { c.save(); c.translate(x, y); c.rotate((1 - p) * (i % 2 ? 2 : -2)); cover(c, photo(i % 12, 120, 120), -st * .46, -st * .46, st * .92, st * .92); c.restore(); });
+});
+
+/* ── 배경 ── */
+cell('BGX.paper', DUR, (c, f, w, h) => BGX.paper(c, f * 3, w, h));
+cell('BGX.mesh (밝게 / 어둡게)', DUR, (c, f, w, h) => { BGX.mesh(c, f * 8, w, h); c.save(); c.beginPath(); c.rect(w / 2, 0, w / 2, h); c.clip(); BGX.mesh(c, f * 8, w, h, { dark: true, cols: [[255, 90, 120], [90, 120, 255], [60, 200, 200]] }); c.restore(); });
+cell('BGX.shift (색이 차례로 바뀜)', DUR, (c, f, w, h) => { BGX.shift(c, f / 40, w, h, [[[250, 226, 190], [255, 244, 222]], [[160, 210, 240], [232, 244, 250]], [[250, 180, 150], [255, 226, 190]], [[60, 50, 100], [150, 100, 140]]]); PR.motes(c, f, { cols: [[255, 255, 255]] }); });
+cell('BGX.sky (밤 → 노을)', DUR, (c, f, w, h) => { BGX.sky(c, f, w, h, E.io(seg(f, 10, 100))); PR.ridges(c, f, -100, { layers: 2, h: 120, cols: [[60, 40, 80], [40, 26, 60]] }); });
+cell('BGX.lightCone(사건마다 밝아짐) + streaks', DUR, (c, f, w, h) => {
+  NIGHT(c, w, h); const ev = [0, 2, 4, 5, 6, 7]; BGX.streaks(c, w, h, Math.floor(G.K(f) * 2), { a: .25 + .5 * G.energy(f, ev, 10) }); BGX.lightCone(c, w / 2, 20, .35 + .65 * G.energy(f, ev, 10), { len: 560 });
+  PR.ball(c, w / 2, 20 + 10, 16, { glow: 2 });
+});
+cell('BGX.leak (빛샘이 지나감)', DUR, (c, f, w, h) => { const p = seg(f % 90, 10, 80); (p < .5 ? sceneA : sceneB)(c, f, w, h); BGX.leak(c, p, w, h); });
+cell('BGX.pastel', DUR, (c, f, w, h) => BGX.pastel(c, f * 2, w, h));
+cell('BGX.lattice (카메라 이동이 읽히는 점 격자)', DUR, (c, f, w, h) => {
+  c.fillStyle = '#fbf3e6'; c.fillRect(0, 0, w, h); const cam = { x: Math.sin(f / 30) * 400, y: Math.cos(f / 44) * 200, z: 1 + .5 * Math.sin(f / 36) };
+  BGX.lattice(c, w, h, cam); c.save(); c.translate(w / 2 - cam.x * .5, h / 2 - cam.y * .5); c.scale(cam.z, cam.z); cover(c, photo(1), -150, -100, 300, 200); c.restore();
+});
+cell('BGX.ghostText', DUR, (c, f, w, h) => { c.fillStyle = '#fbf3e6'; c.fillRect(0, 0, w, h); BGX.ghostText(c, f * 3, w, h, 'THANK YOU 2026', { font: FONT(150) }); txt(c, '앞 글자는 또렷하게', 480, 290, 64); });
+cell('BGX.ascent (점점 빨라지는 상승)', DUR, (c, f, w, h) => { const p = seg(f, 0, 100); BGX.ascent(c, p, w, h, { f }); PR.sparks(c, w / 2, h / 2 + 30, f, { dir: 1, h: 200 }); PR.ball(c, w / 2, h / 2, 26, { glow: 1 + p }); });
+cell('BGX.scrim + edgeFade + vignette', DUR, (c, f, w, h) => {
+  cover(c, photo(9), 0, 0, w, h, 1.1 + f * .0008, Math.sin(f / 60)); BGX.vignette(c, w, h, { a: .5 }); BGX.scrim(c, w, h, { size: 220 }); BGX.edgeFade(c, w, h, { bottom: 0, top: 70 });
+  txt(c, '자막 자리를 눌러 준다', 480, 480, 48, [255, 255, 255]);
+});
+startGallery();
+</script></body></html>

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>Prompt Motion — Canvas 연출 예제</title>
+<style>
+  html, body { margin: 0; background: #111822; }
+  canvas { display: block; max-width: 100%; height: auto; }
+</style>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<script src="../../template/engine.js"></script>
+<script src="../../template/fx/text.js"></script>
+<script src="../../template/fx/photo.js"></script>
+<script src="../../template/fx/props.js"></script>
+<script src="../../template/fx/transition.js"></script>
+<script src="../../template/gallery/harness.js"></script>
+<script>
+const paper = [245, 235, 213];
+const ink = [20, 28, 39];
+const orange = [243, 158, 91];
+const heading = '800 124px "Malgun Gothic", sans-serif';
+const card = [144, 708, 500, 132, 44];
+
+function backdrop(c, color) {
+  c.fillStyle = rgba(color);
+  c.fillRect(0, 0, W, H);
+}
+
+function title(c, f) {
+  backdrop(c, ink);
+  TX.maskRise(c, f, ['온도가 바뀌는', '풍경'], 152, 424,
+    { align: 'left', font: heading, col: paper, a0: 5 });
+  PR.motes(c, f, { area: [1130, 110, 660, 855], n: 44, cols: [orange, paper], size: 7 });
+}
+
+function interfaceScene(c) {
+  backdrop(c, ink);
+  TX.gtext(c, '풍경을 모으다', 144, 552, { align: 'left', font: heading, col: paper });
+  c.fillStyle = rgba(orange);
+  c.beginPath();
+  c.roundRect(...card);
+  c.fill();
+  TX.gtext(c, '컬렉션 열기', 394, 792, { font: '700 52px sans-serif', col: ink });
+}
+
+const prints = [photo(11), photo(24), photo(36)];
+function collection(c, f) {
+  backdrop(c, paper);
+  TX.gtext(c, '세 장의 풍경', 144, 230, { align: 'left', font: heading, col: ink });
+  prints.forEach((image, i) => {
+    PH.cardIn(c, image, 412 + i * 548, 650, 468, 370, 'rise', f, 3 + i * 8,
+      { rz: (i - 1) * 4, bd: 15, bdB: 40, dur: 24, dist: 160 });
+  });
+}
+
+SHOTS.push(
+  { a: 0, b: 66, draw: title },
+  { a: 66, b: 144, draw(c, f) {
+    TR.run('morphRect', c, win(f, 98, 30), interfaceScene, g => collection(g, 0),
+      { from: card, col: orange });
+  } },
+  { a: 144, b: 240, draw: (c, f) => collection(c, f - 144) }
+);
+TOTAL = 8;
+ready();
+</script>
+</html>

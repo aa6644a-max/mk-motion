@@ -1,0 +1,131 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;max-width:100vw}</style></head><body><canvas id="cv" width="1920" height="1080"></canvas>
+<script src="../engine.js"></script><script src="../fx/photo.js"></script><script src="harness.js"></script>
+<script>
+// 사진 효과 갤러리. 칸 좌표는 960×540. 확인: node ../scripts/render.mjs gallery/photo.html out/g_photo 30 2 5
+const D = 4, CX = 480, CY = 285, CW = 420, CH = 280, ph = i => photo(i);
+const ground = (c, y) => { c.strokeStyle = rgba(INK, .35); c.lineWidth = 3; c.beginPath(); c.moveTo(80, y); c.lineTo(880, y); c.stroke(); };
+
+/* ── 카드 ── */
+cell('card: 평면·기울임·폴라로이드', D, (c, f) => {
+  const fl = PH.float(f, 1);
+  PH.card(c, ph(0), 180, 290 + fl.dy, 250, 170, { rz: -3, kb: f / 120 });
+  PH.card(c, ph(1), 480, 280, 260, 176, { rx: 24, ry: -28 + Math.sin(f / 30) * 8, rz: -4, lift: .7, kb: f / 120, seed: 1 });
+  PH.card(c, ph(2), 780, 290 - fl.dy, 220, 250, { bdB: 50, bd: 12, r: 4, rz: 4, kb: f / 120, seed: 2 });
+});
+cell('card: outline → reveal → sheen → dim', D, (c, f) => {
+  const ol = E.o3(win(f, 6, 16)), fi = E.o3(win(f, 20, 10));
+  PH.card(c, ph(3), CX, CY, CW, CH, { outline: ol * (1 - fi * .999), corners: E.spring(win(f, 14, 12), 5, 10) * (1 - fi), fill: fi, reveal: E.o3(win(f, 30, 16)), sheen: win(f, 50, 30), dim: .5 * E.s(win(f, 90, 20)) });
+});
+cell('round: 둥근 사진', D, (c, f) => {
+  PH.round(c, ph(4), 300, CY, 140, { kb: f / 120, seed: 4 });
+  PH.round(c, ph(5), 680, CY + Math.sin(f / 20) * 6, 110, { ringCol: rgba(ACC3), ring: 12, rot: Math.sin(f / 40) * .08, kb: f / 120, seed: 5 });
+});
+
+/* ── 등장(+퇴장) ── */
+[['pop', 'shrink'], ['drop', 'down'], ['rise', 'up'], ['left', 'right'], ['right', 'left'], ['flip', 'toss'], ['flipY', 'back'], ['far', 'shrink'], ['unfold', 'up'], ['swing', 'left'], ['fall', 'down']].forEach(([k, ex], i) =>
+  cell(`cardIn '${k}' → exit '${ex}'`, D, (c, f) => { if (k === 'unfold') ground(c, CY + CH / 2 + 20);
+    PH.cardIn(c, ph(6 + i), CX, CY, CW, CH, k, f, 10, { seed: i, out: 92, outKind: ex, outDur: 24 }); }));
+cell('fromPose: 임의 자세에서', D, (c, f) => {
+  const e = E.spring(win(f, 10, 34), 4.3, 7.4), s = PH.fromPose([1100, -80, .3, 50, -60, 30], [CX, CY, 1, 0, 0, -2], e);
+  PH.card(c, ph(17), s.x, s.y, CW, CH, { ...s, alpha: clamp(e * 4), kb: f / 120, lift: .5 });
+});
+cell('growFromGround: 땅에서 솟음', D, (c, f) => { ground(c, CY + CH / 2); PH.growFromGround(c, ph(18), CX, CY, CW, CH, win(f, 10, 36), { kb: f / 120 }); });
+cell('roundPop: 돌며 톡', D, (c, f) => { PH.roundPop(c, ph(19), 320, CY, 130, f, 10); PH.roundPop(c, ph(20), 680, CY, 100, f, 24, { spin: -1.5, seed: 3 }); });
+cell('stripAssemble: 띠가 쌓임', D, (c, f) => PH.stripAssemble(c, ph(21), CX, CY, CW, CH, f, 8));
+cell('curtain: 커튼이 열림', D, (c, f) => PH.curtain(c, ph(22), CX, CY + 10, CW, CH, win(f, 14, 40), { kb: f / 120 }));
+cell('outlineFirst: 선 → 사진', D, (c, f) => PH.outlineFirst(c, ph(23), CX, CY, CW, CH, f, 8));
+cell('liftFromSurface: 판에서 떠오름', D, (c, f) => {
+  const P = plane(CX, CY + 30, 1, 36, -13, -3); c.save(); P.on(c); rrect(c, -360, -210, 720, 420, 18); c.fillStyle = '#fffaf0'; c.shadowColor = 'rgba(60,40,30,.25)';
+    c.shadowBlur = 30; c.shadowOffsetY = 16; c.fill(); c.restore();
+  PH.liftFromSurface(c, ph(24), CX - 120, CY + 30, 300, 200, f, 12); PH.liftFromSurface(c, ph(25), CX + 190, CY + 10, 260, 174, f, 34, {}, { rise: 60 });
+});
+
+/* ── 머무름 ── */
+cell('kb: 켄 번스(시드별 방향)', D, (c, f) => { for (let i = 0; i < 3; i++) PH.card(c, ph(26 + i), 170 + i * 310, CY, 280, 190, { kb: f / 120, seed: i + 3, z1: 1.3 }); });
+cell('float / bob / sway', D, (c, f) => {
+  [PH.float(f, 1, 6), PH.bob(f, 2), PH.sway(f, 3)].forEach((m, i) => PH.card(c, ph(29 + i), 170 + i * 310 + m.dx, CY + m.dy, 270, 184, { rz: m.rz, kb: f / 120, seed: i }));
+});
+
+/* ── 교체·퇴장 ── */
+cell('flipSwap: 뒤집어 교체', D, (c, f) => f < 70 ? PH.flipSwap(c, ph(32), ph(33), CX, CY, CW, CH, win(f, 36, 14)) : PH.flipSwap(c, ph(33), ph(32), CX, CY, CW, CH, win(f, 80, 14)));
+cell('beforeAfter: 전후 비교', D, (c, f) => PH.beforeAfter(c, ph(34), ph(35), CX, CY, CW, CH, win(f, 20, 60)));
+cell('montage: 박자 몽타주', D, (c, f) => PH.montage(c, [0, 1, 2, 3, 4, 5, 6, 7].map(i => ph(36 + i)), [6, 21, 36, 51, 66, 81, 96, 111], CX, CY, CW, CH, f));
+cell('shrinkToBall: 사진 → 공', D, (c, f) => { PH.shrinkToBall(c, ph(44), CX, CY, CW, CH, win(f, 40, 44), { tx: 760, ty: 420 }); });
+cell('suckTo: 한 점으로', D, (c, f) => PH.suckTo(c, 760, 150, win(f, 55, 30), () => { PH.grid(6, 3, 140, 110, 680, 360).forEach((r, i) => PH.card(c, ph(45 + i), r.x, r.y, r.w, r.h, { rz: (i % 2 ? 1 : -1) * 2 }));
+  }));
+
+/* ── 배치 ── */
+cell('justifiedRows: 비율 유지 줄 맞춤', D, (c, f) => {
+  const asp = [1.5, .8, 1.5, 1.2, 1.5, .75, 1.6];
+    PH.justifiedRows(asp, 60, 70, 840, 430).forEach((r, i) => PH.cardIn(c, photo(51 + i, 600, Math.round(600 / asp[i])), r.x, r.y, r.w, r.h, 'rise', f, 8 + i * 5, { seed: i, dist: 500, bd: 6 }));
+});
+cell('heroPlusSides: 대표 + 곁', D, (c, f) => PH.heroPlusSides(2, 70, 80, 820, 400).forEach((r, i) => PH.cardIn(c, ph(58 + i), r.x, r.y, r.w, r.h, i ? 'pop' : 'swing', f, 8 + i * 22, { seed: i, rz: r.rz, dist: 600 })));
+cell('lineup: 3연속 + 뒤집어 교체', D, (c, f) => PH.lineup(3, CX, CY - 10, 840).forEach((r, i) => {
+  const T = 70 + i * 10; if (f < T) PH.cardIn(c, ph(61 + i), r.x, r.y, r.w, r.h, 'rise', f, 8 + i * 10, { seed: i, dist: 500 });
+    else PH.flipSwap(c, ph(61 + i), ph(64 + i), r.x, r.y, r.w, r.h, win(f, T, 14));
+}));
+cell('coverflow: 넘겨 보기', D, (c, f) => {
+  const u = PH.scrollU(f, [30, 60, 90]);
+    PH.coverflow(6, u, CX, CY, 420).forEach(s => PH.card(c, ph(67 + s.i), s.x, s.y, 420, 280, { s: s.s, ry: s.ry, dim: s.dim, alpha: s.alpha, kb: f / 120, seed: s.i }));
+});
+cell('coverflow → grid (lerpState)', D, (c, f) => {
+  const G = PH.grid(6, 3, 110, 90, 740, 380), cf = PH.coverflow(6, 2, CX, CY, 420);
+  cf.forEach(s => { const g = E.spring(win(f, 40 + s.i * 2, 34), 4.6, 7.5), t = G[s.i], st = PH.lerpState(s, { x: t.x, y: t.y, s: t.w / 420, ry: 0, dim: 0, alpha: 1, rz: (rnd(s.i) - .5) * 5 }, g);
+    PH.card(c, ph(67 + s.i), st.x, st.y, 420, 280, st); });
+});
+cell('ring: 회전목마', D, (c, f) => {
+  const open = E.spring(win(f, 6, 40), 4.2, 7.4), th = -3 * (1 - E.o3(win(f, 6, 100))) + f * .012;
+  PH.ring(8, th, CX, CY, { R: 330, open }).forEach(s => PH.card(c, ph(73 + s.i), s.x, s.y, 220, 148, { s: s.s * (.4 + .6 * open), ry: s.ry, alpha: s.alpha * clamp(open * 3), dim: s.dim }));
+});
+cell('depthPile: 뒤로 물러나 쌓임', D, (c, f) => {
+  const base = [[430, 270], [560, 300], [400, 320], [540, 250], [470, 300], [500, 280]].map(([x, y]) => ({ x, y })), T = i => 8 + i * 18, ent = base.map((_, i) => win(f, T(i), 20));
+  PH.depthPile(base, ent, CX, CY).forEach(s => { if (f < T(s.i)) return;
+    const e = E.spring(win(f, T(s.i), 26), 4.3, 7.4), en = PH.enter(['left', 'rise', 'right', 'drop', 'flip', 'far'][s.i], e, { dist: 500 });
+    PH.card(c, ph(81 + s.i), s.x + en.dx, s.y + en.dy, 380, 250, { s: s.s * en.s, rx: en.rx, ry: en.ry, rz: en.rz + (rnd(s.i) - .5) * 8, dim: s.dim, alpha: s.alpha * en.alpha });
+      });
+});
+cell('fan: 부채(꽃다발)', D, (c, f) => {
+  const p = E.spring(win(f, 30, 34), 4.6, 7.5);
+    PH.fan(5, p, CX, 180, { R: 520, spread: 34, s: .5 }).forEach(s => PH.card(c, ph(87 + s.i), s.x, s.y + 60, 420, 280, { s: s.s * E.spring(win(f, 4, 20), 5, 9), rz: s.rz, kb: f / 120, seed: s.i }));
+});
+cell('feature: 크게 나왔다 제자리로', D, (c, f) => {
+  const slots = PH.grid(3, 3, 90, 330, 780, 160), T = [10, 45, 80];
+  slots.map((sl, i) => ({ sl, i, F: E.io(win(f, T[i], 16)) * (1 - E.io(win(f, (T[i + 1] ?? 112) - 4, 16))) })).sort((a, b) => a.F - b.F).forEach(({ sl, i, F }) => {
+    if (f < T[i] - 8) return; const st = PH.feature({ x: sl.x, y: sl.y, s: sl.w / 420 }, { x: CX, y: 190, s: .95 }, F);
+      PH.card(c, ph(92 + i), st.x, st.y, 420, 280, { s: st.s * E.spring(win(f, T[i] - 8, 14), 5, 9), lift: .2 + F * .6, kb: f / 120, seed: i });
+  });
+});
+cell('mosaic: 조각이 모여 바둑판', D, (c, f) => PH.mosaic(c, [...Array(12)].map((_, i) => photo(95 + i, 200, 150)), 90, 70, 780, 420, 9, 6, f, 6, { stagger: .9, dur: 44 }));
+cell('gridFill: 칸이 차오름(달력)', D, (c, f) => PH.gridFill(c, [...Array(12)].map((_, i) => photo(95 + i, 200, 150)), 110, 80, 740, 400, 7, 5, f, i => 8 + (i < 6 ? i * 8 : 48 + (i - 6) * 1.8)));
+cell('liftFromGrid: 한 칸이 솟아 큰 사진', D, (c, f) => {
+  const imgs = [...Array(12)].map((_, i) => photo(95 + i, 200, 150)), G = PH.grid(35, 7, 110, 80, 740, 400, 6);
+    G.forEach((r, i) => PH.tile(c, imgs[i % 12], r.x, r.y, r.w, r.h, { r: 6 }));
+  const L = PH.liftFromGrid(G[17], { x: CX, y: CY, w: 560, h: 370 }, win(f, 30, 40)); c.fillStyle = rgba(CREAM, L.veil); c.fillRect(0, 0, 960, 540);
+    if (f > 30) PH.card(c, photo(100, 600, 400), L.x, L.y, L.w, L.h, { lift: L.lift * .8, bd: 2 + 10 * L.lift });
+});
+cell('brickWall + explode: 쌓이고 터짐', D, (c, f) => {
+  const sl = PH.brickSlots(150, 480, 660, 5, 5), imgs = [...Array(10)].map((_, i) => photo(107 + i, 240, 128));
+  PH.brickWall(c, imgs, sl, f, s => 16 + s.row * 12 + (s.j > 2 ? 6 : 0), { dist: 500, boom: { x: CX, y: 330, u: Math.max(0, (f - 88) / 24) } });
+});
+cell('helix: 나선으로 도는 사진', D, (c, f) => {
+  const H2 = PH.helix(22, f, CX, CY, { R: 300, pitch: 30, scroll: f * 2, s0: 50, s1: 120 }), imgs = [...Array(10)].map((_, i) => photo(107 + i, 240, 180));
+  H2.filter(s => !s.front).forEach(s => PH.tile(c, imgs[s.i % 10], s.x, s.y, s.size * 1.3, s.size, { sx: s.sx, alpha: s.alpha, bd: 3, r: 4 }));
+  c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createLinearGradient(CX - 40, 0, CX + 40, 0); g.addColorStop(0, 'rgba(255,200,120,0)');
+    g.addColorStop(.5, 'rgba(255,214,150,.8)'); g.addColorStop(1, 'rgba(255,200,120,0)'); c.fillStyle = g; c.fillRect(CX - 40, 0, 80, 540); c.restore();
+  H2.filter(s => s.front).forEach(s => PH.tile(c, imgs[s.i % 10], s.x, s.y, s.size * 1.3, s.size, { sx: s.sx, alpha: s.alpha, bd: 3, r: 4 }));
+});
+cell('hanging: 줄에 매달려 흔들림', D, (c, f) => PH.hanging(c, [0, 1, 2, 3].map(i => ph(117 + i)), 60, 90, 900, 90, f, 6, { w: 170, h: 118 }));
+cell('polaroidBand: 폴라로이드 띠', D, (c, f) => PH.polaroidBand(c, [0, 1, 2, 3, 4].map(i => ph(121 + i)), CX, CY, 880, f, 8));
+cell('tilesToShape: 조각이 모양으로', D, (c, f) => {
+  const pts = PH.sampleShape('heart', (g, w, h) => { g.translate(w / 2, h / 2 + 20); g.scale(11, 11); g.beginPath();
+    for (let a = 0; a <= TAU + .01; a += .05) g.lineTo(16 * Math.pow(Math.sin(a), 3), -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)));
+      g.fill(); }, 90);
+  PH.tilesToShape(c, [...Array(10)].map((_, i) => photo(107 + i, 200, 170)), pts, CX, 500, f, 4, { gather: 50 });
+});
+cell('glassBall: 유리 구슬 속 사진', D, (c, f) => {
+  c.fillStyle = '#3a2440'; c.fillRect(0, 0, 960, 540);
+  PH.glassBall(c, ph(126), 330 + Math.sin(f / 40) * 14, CY + Math.cos(f / 31) * 10, 150, { px: Math.sin(f / 50) * .6 });
+    PH.glassBall(c, ph(127), 690, CY - 20 + Math.sin(f / 23) * 12, 96, { tint: [190, 220, 255] });
+});
+startGallery();
+</script></body></html>

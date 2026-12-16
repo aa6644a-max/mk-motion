@@ -1,0 +1,32 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>글꼴 견본</title>
+<!-- 글꼴 견본: 먼저 node scripts/get_fonts.mjs. 브라우저로 열거나 render.mjs로 한 장 렌더해 고른다 -->
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;max-width:100vw}</style></head><body>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<script src="../engine.js"></script>
+<script>
+TOTAL = 1;
+const LIST = [
+  ['PT', 'Pretendard', '고딕', 'v'], ['NSANS', 'Noto Sans KR', '고딕', 'v'], ['PLEXKR', 'IBM Plex Sans KR', '고딕', 'b'], ['DODUM', 'Gowun Dodum', '고딕'],
+  ['NSERIF', 'Noto Serif KR', '명조', 'v'], ['HAHM', 'Hahmlet', '명조', 'v'], ['MYEONGJO', 'Nanum Myeongjo', '명조', 'b'], ['GOWUN', 'Gowun Batang', '명조', 'b'],
+  ['SONG', 'Song Myung', '명조'], ['BLACKHAN', 'Black Han Sans', '제목'], ['DOHYEON', 'Do Hyeon', '제목'], ['JUA', 'Jua', '제목'],
+  ['PEN', 'Nanum Pen Script', '손글씨'], ['GAEGU', 'Gaegu', '손글씨', 'b'], ['INTER', 'Inter', 'sans', 'v'], ['OUTFIT', 'Outfit', 'sans', 'v'],
+  ['SPACE', 'Space Grotesk', 'sans', 'v'], ['SYNE', 'Syne', 'display', 'v'], ['BEBAS', 'Bebas Neue', 'display'], ['ANTON', 'Anton', 'display'],
+  ['PLAYFAIR', 'Playfair Display', 'serif', 'v'], ['INSTR', 'Instrument Serif', 'serif'], ['DMSERIF', 'DM Serif Display', 'serif'], ['JBM', 'JetBrains Mono', 'mono', 'v']];
+const KO = i => i < 14;
+function draw(c) {
+  c.fillStyle = '#0e1014'; c.fillRect(0, 0, W, H);
+  LIST.forEach(([a, name, kind, wv], i) => {
+    const x = 40 + (i % 4) * 470, y = 30 + Math.floor(i / 4) * 175;
+    c.fillStyle = '#171a21'; c.fillRect(x, y, 450, 160);
+    c.font = '500 16px MONO, monospace'; c.fillStyle = '#ffb86b'; c.textBaseline = 'alphabetic'; c.fillText(a, x + 16, y + 28);
+    c.font = '400 15px PT'; c.fillStyle = '#7d8696'; c.fillText(`${name} · ${kind}${wv === 'v' ? ' · 모든 굵기' : wv === 'b' ? ' · 보통·굵게' : ''}`, x + 110, y + 28);
+    const s = KO(i) ? '모션의 박자' : 'Motion Ag';
+    c.fillStyle = '#eef1f6';
+    if (wv) { c.font = `300 52px ${a}`; c.fillText(s, x + 16, y + 92); c.font = `${wv === 'v' ? 900 : 700} 52px ${a}`; c.fillText(s, x + 16, y + 146); }
+    else { c.font = `400 64px ${a}`; c.fillText(s, x + 16, y + 110); c.font = `400 26px ${a}`; c.fillStyle = '#9aa6b8'; c.fillText(KO(i) ? '가나다 ABC 2026' : 'The quick fox 2026', x + 16, y + 148); }
+  });
+}
+SHOTS.push({ a: 0, b: 1, name: 'fonts', draw, o: { samples: 1, bloom: 0, vig: 0, grain: 0 } });
+ready(LIST.flatMap(([a, , , wv]) => wv ? [`300 40px ${a}`, `${wv === 'v' ? 900 : 700} 40px ${a}`] : [`400 40px ${a}`]).concat(['400 15px PT']));
+</script></body></html>
